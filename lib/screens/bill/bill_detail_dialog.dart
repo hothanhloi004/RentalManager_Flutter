@@ -149,7 +149,7 @@ class _BillDetailDialogState extends State<BillDetailDialog> {
             ],
             const SizedBox(height: 8),
             ElevatedButton.icon(
-              onPressed: () => _sendZaloReminder(b, paidAmount, debtAmount),
+              onPressed: () => _sendZaloReminder(b, paidAmount, debtAmount.toDouble()),
               style: ElevatedButton.styleFrom(
                 minimumSize: const Size(double.infinity, 36),
                 backgroundColor: const Color(0xFF0284C7),

@@ -2,127 +2,117 @@
 
 import Link from 'next/link';
 
+const tenantGuides = [
+    {
+        step: '01',
+        title: 'Tìm phòng trống & So sánh giá khu vực',
+        desc: 'Sử dụng Bản đồ giá để xem mặt bằng giá thuê theo tỉnh/thành phố, sau đó lọc phòng trống theo mức giá và tiện ích mong muốn (máy lạnh, gác lửng, WC riêng...).',
+        href: '/rooms',
+        cta: 'Xem phòng trống',
+    },
+    {
+        step: '02',
+        title: 'Tra cứu hóa đơn & Thanh toán VietQR',
+        desc: 'Vào Cổng Người Thuê, nhập Số điện thoại hợp đồng cùng 4 số cuối CCCD để xem chi tiết tiền phòng, chỉ số điện nước, tải phiếu báo PDF và quét mã VietQR chuyển khoản.',
+        href: '/tenant',
+        cta: 'Mở Cổng Người Thuê',
+    },
+    {
+        step: '03',
+        title: 'Theo dõi lịch sử đóng tiền & Hợp đồng',
+        desc: 'Kiểm tra lại từng đợt thanh toán đã xác nhận, thời hạn hợp đồng, tiền cọc đang giữ và danh mục tài sản bàn giao trong phòng bất cứ lúc nào.',
+        href: '/tenant',
+        cta: 'Tra cứu hồ sơ',
+    },
+    {
+        step: '04',
+        title: 'Gửi yêu cầu sửa chữa trực tuyến',
+        desc: 'Khi phòng gặp sự cố điện, nước hoặc thiết bị hư hỏng, bạn có thể gửi phiếu báo sửa chữa trực tiếp để chủ nhà tiếp nhận và cập nhật tiến độ xử lý.',
+        href: '/tenant',
+        cta: 'Báo sự cố',
+    },
+];
+
+const faqs = [
+    {
+        q: 'Tại sao khi tra cứu hóa đơn cần nhập thêm 4 số cuối CCCD?',
+        a: 'Để đảm bảo quyền riêng tư của người thuê, hệ thống đối chiếu đồng thời Số điện thoại và 4 số cuối CCCD đã đăng ký trên hợp đồng, tránh trường hợp người lạ biết số điện thoại xem được thông tin cá nhân.',
+    },
+    {
+        q: 'Sau khi chuyển khoản qua mã VietQR, bao lâu hóa đơn được cập nhật?',
+        a: 'Ngay sau khi chủ nhà kiểm tra biến động số dư và xác nhận trên hệ thống, trạng thái hóa đơn và lịch sử đóng tiền của bạn sẽ tự động chuyển sang Đã thanh toán.',
+    },
+    {
+        q: 'Chủ nhà trọ quản lý phòng và chốt điện nước bằng cách nào?',
+        a: 'Chủ trọ đăng nhập vào Kênh Chủ Trọ bằng tài khoản Google hoặc sử dụng ứng dụng di động Rental Manager để quản lý phòng, ghi chỉ số điện nước, lập hợp đồng và theo dõi công nợ.',
+    },
+];
+
 export default function DocsPage() {
     return (
         <div className="min-h-screen bg-slate-50 text-slate-900 font-sans">
             {/* Header */}
-            <div className="bg-white border-b border-slate-200 px-6 py-12 text-center shadow-sm">
-                <div className="inline-flex items-center gap-2 bg-indigo-50 border border-indigo-100 rounded-full px-4 py-1.5 text-xs text-indigo-700 font-bold mb-4">
-                    📚 Tài liệu Đồ án Tốt nghiệp
-                </div>
-                <h1 className="text-4xl md:text-5xl font-black text-slate-900 tracking-tight mb-3">
-                    Rental Manager Documentation
+            <div className="bg-white border-b border-slate-200 px-6 py-12 text-center">
+                <h1 className="text-3xl md:text-4xl font-black text-slate-900 tracking-tight mb-3">
+                    Hướng dẫn sử dụng Rental Manager
                 </h1>
                 <p className="text-slate-500 max-w-2xl mx-auto text-sm md:text-base">
-                    Tổng quan Kiến trúc Nền tảng, Mô hình Phân quyền 3 Vai trò, Sơ đồ Luồng Dữ liệu và Hướng dẫn Thao tác Demo cho Hội đồng Phản biện.
+                    Thông tin hỗ trợ dành cho người thuê phòng và chủ nhà trọ trong quá trình tìm phòng, tra cứu hóa đơn và quản lý vận hành.
                 </p>
             </div>
 
             <div className="max-w-5xl mx-auto px-4 py-10 space-y-10">
-                {/* 1. System Tech Stack */}
-                <section className="bg-white rounded-3xl border border-slate-200 p-8 shadow-sm">
-                    <div className="flex items-center gap-3 mb-6">
-                        <div className="w-10 h-10 rounded-2xl bg-indigo-50 text-indigo-600 flex items-center justify-center font-black text-lg">1</div>
-                        <div>
-                            <h2 className="text-xl font-extrabold text-slate-900">Công nghệ & Kiến trúc Hệ thống</h2>
-                            <p className="text-xs text-slate-500">Tech Stack & Frameworks</p>
-                        </div>
+                {/* Dành cho người thuê */}
+                <section className="bg-white rounded-2xl border border-slate-200 p-6 sm:p-8 shadow-sm">
+                    <div className="mb-6">
+                        <h2 className="text-xl font-extrabold text-slate-900">Dành cho Người thuê & Khách tìm phòng</h2>
+                        <p className="text-xs text-slate-500 mt-1">Các thao tác cơ bản trên cổng thông tin trực tuyến</p>
                     </div>
 
-                    <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
-                        <div className="rounded-2xl border border-slate-100 bg-slate-50 p-5">
-                            <div className="text-xs font-bold text-indigo-600 uppercase tracking-wide mb-1">Mobile Application</div>
-                            <h3 className="font-bold text-slate-900 text-lg mb-2">Flutter (Dart)</h3>
-                            <p className="text-xs text-slate-500 leading-relaxed">
-                                Dành cho Chủ trọ quản lý nghiệp vụ vận hành hằng ngày: Quản lý phòng, lập hợp đồng, chốt chỉ số điện nước, sinh hóa đơn và tạo mã VietQR.
-                            </p>
-                        </div>
-                        <div className="rounded-2xl border border-slate-100 bg-slate-50 p-5">
-                            <div className="text-xs font-bold text-sky-600 uppercase tracking-wide mb-1">Web Platform</div>
-                            <h3 className="font-bold text-slate-900 text-lg mb-2">Next.js 16 (React & Tailwind)</h3>
-                            <p className="text-xs text-slate-500 leading-relaxed">
-                                Website Public cho khách tìm phòng, tra hóa đơn, bản đồ giá thuê Việt Nam và Cổng Quản trị Hệ thống (System Admin Dashboard).
-                            </p>
-                        </div>
-                        <div className="rounded-2xl border border-slate-100 bg-slate-50 p-5">
-                            <div className="text-xs font-bold text-emerald-600 uppercase tracking-wide mb-1">Cloud Backend & AI</div>
-                            <h3 className="font-bold text-slate-900 text-lg mb-2">Firebase & Gemini AI</h3>
-                            <p className="text-xs text-slate-500 leading-relaxed">
-                                Đồng bộ Firestore Realtime thời gian thực, Firebase Authentication và tích hợp Trợ lý Trí tuệ Nhân tạo Google Gemini 2.5 cho phân tích tài chính.
-                            </p>
-                        </div>
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        {tenantGuides.map((item) => (
+                            <div key={item.step} className="rounded-xl border border-slate-200 bg-slate-50/60 p-5 flex flex-col justify-between">
+                                <div>
+                                    <span className="inline-block text-xs font-bold text-indigo-600 mb-1.5">Bước {item.step}</span>
+                                    <h3 className="font-bold text-slate-900 text-base mb-2">{item.title}</h3>
+                                    <p className="text-xs text-slate-600 leading-relaxed">{item.desc}</p>
+                                </div>
+                                <div className="mt-4">
+                                    <Link href={item.href} className="inline-flex items-center text-xs font-bold text-indigo-600 hover:text-indigo-700">
+                                        {item.cta} →
+                                    </Link>
+                                </div>
+                            </div>
+                        ))}
                     </div>
                 </section>
 
-                {/* 2. Three Role Architecture */}
-                <section className="bg-white rounded-3xl border border-slate-200 p-8 shadow-sm">
-                    <div className="flex items-center gap-3 mb-6">
-                        <div className="w-10 h-10 rounded-2xl bg-indigo-50 text-indigo-600 flex items-center justify-center font-black text-lg">2</div>
-                        <div>
-                            <h2 className="text-xl font-extrabold text-slate-900">Mô hình Phân quyền 3 Vai trò</h2>
-                            <p className="text-xs text-slate-500">Multi-role Access Control Model</p>
-                        </div>
+                {/* Dành cho chủ trọ */}
+                <section className="bg-white rounded-2xl border border-slate-200 p-6 sm:p-8 shadow-sm flex flex-col md:flex-row items-start md:items-center justify-between gap-6">
+                    <div>
+                        <h2 className="text-xl font-extrabold text-slate-900">Dành cho Chủ nhà trọ</h2>
+                        <p className="text-sm text-slate-600 mt-2 max-w-2xl leading-relaxed">
+                            Đăng nhập Kênh Chủ Trọ bằng tài khoản Google để xem biểu đồ doanh thu, theo dõi công nợ, xuất báo cáo Excel/PDF, đăng thông báo chung cho khu trọ và tiếp nhận yêu cầu xem phòng hoặc báo sửa chữa từ khách thuê.
+                        </p>
                     </div>
-
-                    <div className="space-y-4 text-sm">
-                        <div className="rounded-2xl border border-indigo-100 bg-indigo-50/50 p-5 flex flex-col md:flex-row gap-4 items-start md:items-center justify-between">
-                            <div>
-                                <span className="inline-block rounded-full bg-indigo-600 text-white px-3 py-1 text-xs font-bold mb-2">Role 1: Người thuê / Khách vãng lai</span>
-                                <h3 className="font-bold text-slate-900 text-base">Website Công Khai (Public Portal)</h3>
-                                <p className="text-xs text-slate-600 mt-1">Tìm phòng trống theo khu vực & giá, xem bản đồ giá thuê toàn quốc, tra cứu hóa đơn bằng số điện thoại và quét mã chuyển khoản VietQR.</p>
-                            </div>
-                            <Link href="/rooms" className="px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white font-bold rounded-xl text-xs flex-shrink-0">Thử nghiệm Public →</Link>
-                        </div>
-
-                        <div className="rounded-2xl border border-emerald-100 bg-emerald-50/50 p-5 flex flex-col md:flex-row gap-4 items-start md:items-center justify-between">
-                            <div>
-                                <span className="inline-block rounded-full bg-emerald-600 text-white px-3 py-1 text-xs font-bold mb-2">Role 2: Chủ trọ (Landlord)</span>
-                                <h3 className="font-bold text-slate-900 text-base">App Flutter Mobile & Web Admin Chủ Trọ</h3>
-                                <p className="text-xs text-slate-600 mt-1">Vận hành nghiệp vụ phòng trọ, chốt chỉ số điện nước, lập hợp đồng, xuất báo cáo doanh thu Excel/PDF và trợ lý Gemini AI tư vấn kinh doanh.</p>
-                            </div>
-                            <Link href="/admin" className="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-xl text-xs flex-shrink-0">Thử nghiệm Admin Chủ trọ →</Link>
-                        </div>
-
-                        <div className="rounded-2xl border border-rose-100 bg-rose-50/50 p-5 flex flex-col md:flex-row gap-4 items-start md:items-center justify-between">
-                            <div>
-                                <span className="inline-block rounded-full bg-rose-600 text-white px-3 py-1 text-xs font-bold mb-2">Role 3: Admin Hệ Thống (System Admin)</span>
-                                <h3 className="font-bold text-slate-900 text-base">Web Quản trị Toàn Nền tảng (/admin/system)</h3>
-                                <p className="text-xs text-slate-600 mt-1">Quản lý danh sách tất cả các chủ trọ, duyệt/ẩn các phòng trọ đăng web, hỗ trợ sửa thông tin chủ trọ, xóa phòng vi phạm và theo dõi tổng nợ cước toàn sàn.</p>
-                            </div>
-                            <Link href="/admin/system" className="px-4 py-2 bg-rose-600 hover:bg-rose-700 text-white font-bold rounded-xl text-xs flex-shrink-0">Thử nghiệm Admin Hệ thống →</Link>
-                        </div>
-                    </div>
+                    <Link
+                        href="/admin"
+                        className="px-5 py-3 bg-indigo-600 hover:bg-indigo-700 text-white font-bold rounded-xl text-sm flex-shrink-0 transition-colors"
+                    >
+                        Vào Kênh Chủ Trọ →
+                    </Link>
                 </section>
 
-                {/* 3. Demo Walkthrough Checklist for Defense */}
-                <section className="bg-white rounded-3xl border border-slate-200 p-8 shadow-sm">
-                    <div className="flex items-center gap-3 mb-6">
-                        <div className="w-10 h-10 rounded-2xl bg-indigo-50 text-indigo-600 flex items-center justify-center font-black text-lg">3</div>
-                        <div>
-                            <h2 className="text-xl font-extrabold text-slate-900">Kịch bản Demo khi Phản biện Đồ án</h2>
-                            <p className="text-xs text-slate-500">Recommended Presentation Steps</p>
-                        </div>
-                    </div>
-
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
-                        <div className="border border-slate-200 rounded-2xl p-5 bg-slate-50/50 space-y-2">
-                            <div className="font-black text-slate-900 text-sm text-indigo-600">Bước 1: Trình bày phía Khách thuê</div>
-                            <ul className="space-y-1.5 text-slate-600 list-disc list-inside">
-                                <li>Mở <strong className="text-slate-800">Trang chủ (/)</strong> xem thống kê Realtime kết nối từ Firebase.</li>
-                                <li>Vào <strong className="text-slate-800">Bản đồ giá (/map)</strong> để minh họa heatmap giá thuê phòng các tỉnh thành.</li>
-                                <li>Vào <strong className="text-slate-800">Danh sách phòng (/rooms)</strong> tìm phòng theo giá và gửi form Liên hệ xem phòng.</li>
-                                <li>Vào <strong className="text-slate-800">Tra hóa đơn (/tenant)</strong> nhập SĐT khách thuê để tra cứu tiền trọ và hiện mã VietQR tự động.</li>
-                            </ul>
-                        </div>
-
-                        <div className="border border-slate-200 rounded-2xl p-5 bg-slate-50/50 space-y-2">
-                            <div className="font-black text-slate-900 text-sm text-indigo-600">Bước 2: Trình bày phía Chủ trọ & Admin</div>
-                            <ul className="space-y-1.5 text-slate-600 list-disc list-inside">
-                                <li>Mở <strong className="text-slate-800">App Flutter</strong> minh họa chốt điện nước, thêm phòng và hợp đồng.</li>
-                                <li>Mở <strong className="text-slate-800">Web Admin Chủ trọ (/admin)</strong> dùng Gemini AI phân tích doanh thu và xuất file Excel / PDF.</li>
-                                <li>Mở <strong className="text-slate-800">Web Admin Hệ thống (/admin/system)</strong> minh họa kiểm duyệt ẩn/hiện phòng, khóa/mở khóa account chủ trọ và theo dõi tổng nợ.</li>
-                            </ul>
-                        </div>
+                {/* Câu hỏi thường gặp */}
+                <section className="bg-white rounded-2xl border border-slate-200 p-6 sm:p-8 shadow-sm">
+                    <h2 className="text-xl font-extrabold text-slate-900 mb-5">Câu hỏi thường gặp</h2>
+                    <div className="space-y-4">
+                        {faqs.map((faq, idx) => (
+                            <div key={idx} className="rounded-xl border border-slate-100 bg-slate-50 p-4 sm:p-5">
+                                <h3 className="font-bold text-slate-900 text-sm mb-1.5">{faq.q}</h3>
+                                <p className="text-xs text-slate-600 leading-relaxed">{faq.a}</p>
+                            </div>
+                        ))}
                     </div>
                 </section>
             </div>

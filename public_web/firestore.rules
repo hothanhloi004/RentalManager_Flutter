@@ -12,9 +12,14 @@ service cloud.firestore {
 
     function isSystemAdmin() {
       return isLoggedIn()
-        && exists(/databases/$(database)/documents/roles/$(request.auth.uid))
-        && get(/databases/$(database)/documents/roles/$(request.auth.uid)).data.active == true
-        && get(/databases/$(database)/documents/roles/$(request.auth.uid)).data.role in ['ADMIN', 'SUPER_ADMIN'];
+        && (
+          (request.auth.token.email_verified == true && request.auth.token.email in ['hothanhloi595@gmail.com'])
+          || (
+            exists(/databases/$(database)/documents/roles/$(request.auth.uid))
+            && get(/databases/$(database)/documents/roles/$(request.auth.uid)).data.active == true
+            && get(/databases/$(database)/documents/roles/$(request.auth.uid)).data.role in ['ADMIN', 'SUPER_ADMIN']
+          )
+        );
     }
 
     // ── Quyền Admin Hệ thống ────────────────────────────────────────────────

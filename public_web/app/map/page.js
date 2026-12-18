@@ -72,18 +72,27 @@ const PROVINCE_COORDS = {
     "Lạng Sơn": [21.8462, 106.7572],
 };
 
+function getFillColor(price) {
+    if (!price) return '#f8fafc';
+    if (price >= 4_500_000) return '#fecdd3'; // hồng trầm
+    if (price >= 3_500_000) return '#fde68a'; // vàng nhạt
+    if (price >= 2_500_000) return '#bae6fd'; // xanh dương nhạt
+    return '#99f6e4'; // xanh ngọc nhạt
+}
+
+const MAJOR_CITIES = new Set(['Hà Nội', 'Hải Phòng', 'Đà Nẵng', 'Khánh Hòa', 'Hồ Chí Minh', 'Cần Thơ']);
 function getRadius(count) {
-    if (count >= 25) return 10;
-    if (count >= 15) return 8;
-    return 6;
+    if (count >= 25) return 8;
+    if (count >= 15) return 6.5;
+    return 5;
 }
 
 function getMarkerColor(price) {
     if (!price) return '#94a3b8';
-    if (price >= 4_500_000) return '#ef4444'; // đỏ
-    if (price >= 3_500_000) return '#f97316'; // cam
-    if (price >= 2_500_000) return '#eab308'; // vàng
-    return '#22c55e'; // xanh
+    if (price >= 4_500_000) return '#be123c'; // đỏ trầm
+    if (price >= 3_500_000) return '#d97706'; // hổ phách
+    if (price >= 2_500_000) return '#0284c7'; // xanh dương
+    return '#0d9488'; // xanh ngọc dịu
 }
 
 export default function DarkLeafletMapPage() {
@@ -151,99 +160,119 @@ export default function DarkLeafletMapPage() {
 
             if (leafletMapRef.current) { leafletMapRef.current.remove(); leafletMapRef.current = null; }
 
-            // Giới hạn bản đồ chỉ hiển thị Việt Nam
-            const vnBounds = [[7.5, 101.5], [24, 110.5]];
+            // Chỉ hiển thị gọn trong lãnh thổ Việt Nam
+            const vnBounds = [[8.1, 102.0], [23.5, 109.8]];
             const map = L.map(mapRef.current, {
-                center: [16, 106],
+                center: [16.0, 106.0],
                 zoom: 6,
-                minZoom: 5,
-                maxZoom: 13,
+                minZoom: 6,
+                maxZoom: 12,
                 zoomControl: false,
                 attributionControl: false,
-                maxBounds: vnBounds,
+                maxBounds: [[7.0, 100.5], [24.5, 111.5]],
                 maxBoundsViscosity: 1.0,
             });
             leafletMapRef.current = map;
 
-            // Light tile layer — CartoDB Positron (không nhãn)
-            L.tileLayer('https://{s}.basemaps.cartocdn.com/light_nolabels/{z}/{x}/{y}{r}.png', {
-                subdomains: 'abcd',
-                maxZoom: 19,
-            }).addTo(map);
-
             // Zoom control góc phải
             L.control.zoom({ position: 'bottomright' }).addTo(map);
 
-            // Tạo mask che toàn bộ thế giới, chỉ để lộ Việt Nam
+            // Vẽ bản đồ Choropleth 63 tỉnh thành Việt Nam từ TopoJSON
             try {
                 const topoRes = await fetch('/vietnam.topo.json');
                 const topoData = await topoRes.json();
-                // Lấy tất cả tọa độ tỉnh từ TopoJSON
                 const { feature } = await import('topojson-client');
                 const geoFeatures = feature(topoData, topoData.objects[Object.keys(topoData.objects)[0]]);
 
-                // Hình chữ nhật bao toàn thế giới (ngược chiều kim đồng hồ)
-                const worldOuter = [[-90, -180], [-90, 180], [90, 180], [90, -180], [-90, -180]];
-
-                // Gộp tất cả tỉnh thành 1 polygon lớn (chiều kim đồng hồ = lỗ cắt)
-                const vnHoles = geoFeatures.features.flatMap(f => {
-                    const geom = f.geometry;
-                    if (geom.type === 'Polygon') return geom.coordinates;
-                    if (geom.type === 'MultiPolygon') return geom.coordinates.flat();
-                    return [];
+                const provByNormName = {};
+                provinces.forEach(p => {
+                    provByNormName[removeAccents(p.name).toLowerCase()] = p;
                 });
 
-                // Chuyển [lng,lat] → [lat,lng] cho Leaflet
-                const outerRing = worldOuter.map(([lat, lng]) => [lat, lng]);
-                const holes = vnHoles.map(ring => ring.map(([lng, lat]) => [lat, lng]));
-
-                L.polygon([outerRing, ...holes], {
-                    fillColor: '#f8fafc',
-                    fillOpacity: 1,
-                    stroke: false,
-                    interactive: false,
+                const geoLayer = L.geoJSON(geoFeatures, {
+                    style: (feat) => {
+                        const rawName = feat?.properties?.name || feat?.properties?.['woe-name'] || '';
+                        const norm = removeAccents(rawName).toLowerCase().replace(/\s*-\s*/g, ' - ');
+                        const matched = provByNormName[norm] || provinces.find(p => norm.includes(removeAccents(p.name).toLowerCase()));
+                        return {
+                            color: '#64748b',
+                            weight: 0.9,
+                            fillColor: getFillColor(matched?.avgPrice),
+                            fillOpacity: 0.92,
+                        };
+                    },
+                    onEachFeature: (feat, layer) => {
+                        const rawName = feat?.properties?.name || feat?.properties?.['woe-name'] || '';
+                        const norm = removeAccents(rawName).toLowerCase();
+                        const matched = provByNormName[norm] || provinces.find(p => norm.includes(removeAccents(p.name).toLowerCase()));
+                        if (!matched) return;
+                        layer.on({
+                            mouseover: (e) => {
+                                setHoveredProv(matched);
+                                e.target.setStyle({ weight: 2, color: '#0f172a', fillOpacity: 1 });
+                            },
+                            mouseout: (e) => {
+                                setHoveredProv(null);
+                                geoLayer.resetStyle(e.target);
+                            },
+                            click: () => {
+                                setSelectedProv(matched.name);
+                                if (matched.coords) map.setView(matched.coords, 8, { animate: true });
+                            },
+                        });
+                    },
                 }).addTo(map);
+
+                map.fitBounds(geoLayer.getBounds(), { padding: [20, 20] });
             } catch (e) {
-                console.warn('Mask load failed:', e);
+                console.warn('Vietnam GeoJSON load failed:', e);
+                map.fitBounds(vnBounds);
             }
 
-            // Thêm marker cho từng tỉnh
+            // Thêm marker điểm nhấn gọn gàng (chỉ hiện tên cố định cho 6 TP lớn để không rối chữ)
             provinces.forEach(prov => {
                 const color = getMarkerColor(prov.avgPrice);
                 const r = getRadius(prov.count);
+                const isMajor = MAJOR_CITIES.has(prov.name);
 
                 const circle = L.circleMarker(prov.coords, {
                     radius: r,
                     fillColor: color,
-                    fillOpacity: 0.9,
+                    fillOpacity: 0.95,
                     color: '#ffffff',
-                    weight: 2,
+                    weight: 1.5,
                     className: 'province-marker',
                 }).addTo(map);
 
-                // Tooltip luôn hiện tên tỉnh
-                circle.bindTooltip(prov.name, {
-                    permanent: true,
-                    direction: 'top',
-                    offset: [0, -r - 4],
-                    className: 'province-label',
-                });
+                if (isMajor) {
+                    circle.bindTooltip(prov.name, {
+                        permanent: true,
+                        direction: 'right',
+                        offset: [6, 0],
+                        className: 'province-label',
+                    });
+                } else {
+                    circle.bindTooltip(`${prov.name}: ${formatMoney(prov.avgPrice)}`, {
+                        direction: 'top',
+                        offset: [0, -r - 2],
+                    });
+                }
 
                 // Popup khi click
                 circle.bindPopup(`
-          <div style="font-family: system-ui; min-width: 180px;">
-            <div style="font-weight: 800; font-size: 14px; margin-bottom: 8px; color: #f1f5f9;">${prov.name}</div>
+          <div style="font-family: system-ui; min-width: 190px;">
+            <div style="font-weight: 800; font-size: 14px; margin-bottom: 8px; color: #0f172a;">${prov.name}</div>
             <div style="display:flex; justify-content:space-between; margin-bottom: 4px;">
-              <span style="color: #94a3b8; font-size: 12px;">Giá trung bình</span>
+              <span style="color: #64748b; font-size: 12px;">Giá trung bình</span>
               <span style="color: ${color}; font-weight: 700; font-size: 13px;">${formatMoney(prov.avgPrice)}</span>
             </div>
             <div style="display:flex; justify-content:space-between; margin-bottom: 4px;">
-              <span style="color: #94a3b8; font-size: 12px;">Dao động</span>
-              <span style="color: #e2e8f0; font-weight: 600; font-size: 12px;">${(prov.min / 1e6).toFixed(1)} – ${(prov.max / 1e6).toFixed(1)} triệu</span>
+              <span style="color: #64748b; font-size: 12px;">Dao động</span>
+              <span style="color: #334155; font-weight: 600; font-size: 12px;">${(prov.min / 1e6).toFixed(1)} – ${(prov.max / 1e6).toFixed(1)} triệu</span>
             </div>
             <div style="display:flex; justify-content:space-between;">
-              <span style="color: #94a3b8; font-size: 12px;">Số tin đăng</span>
-              <span style="color: #e2e8f0; font-weight: 600; font-size: 12px;">${prov.count} tin</span>
+              <span style="color: #64748b; font-size: 12px;">Số tin đăng</span>
+              <span style="color: #334155; font-weight: 600; font-size: 12px;">${prov.count} tin</span>
             </div>
           </div>
         `, {
@@ -391,7 +420,7 @@ export default function DarkLeafletMapPage() {
                                 <p className="text-[11px] text-slate-400 font-medium mt-0.5">Dữ liệu định kỳ 3-6 tháng · Đang mở rộng cấp Quận/Huyện</p>
                             </div>
                             <button onClick={exportProvincesToPDF}
-                                className="flex items-center gap-1.5 px-3 py-1.5 bg-rose-50 border border-rose-200 text-rose-600 rounded-lg text-xs font-bold hover:bg-rose-100 transition-all">
+                                className="flex items-center gap-1.5 px-3 py-2 bg-rose-50 border border-rose-200 text-rose-600 rounded-lg text-xs font-bold hover:bg-rose-100 transition-all whitespace-nowrap shrink-0">
                                 <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M7 21h10a2 2 0 002-2V9.414a1 1 0 00-.293-.707l-5.414-5.414A1 1 0 0012.586 3H7a2 2 0 00-2 2v14a2 2 0 002 2z" /></svg>
                                 Xuất PDF
                             </button>
@@ -474,16 +503,16 @@ export default function DarkLeafletMapPage() {
                             </div>
                         </div>
                     )}
-                    <div ref={mapRef} className="w-full h-full" />
+                    <div ref={mapRef} className="w-full h-full bg-slate-100" />
 
                     {/* Chú thích */}
-                    <div className="absolute top-4 left-4 z-[1000] bg-white/95 backdrop-blur border border-slate-200 shadow-sm rounded-xl px-4 py-3 space-y-2">
+                    <div className="absolute top-4 left-4 z-[1000] bg-white border border-slate-200 shadow-sm rounded-xl px-4 py-3 space-y-2">
                         <div className="text-[10px] text-slate-500 font-bold uppercase tracking-wider mb-2">MỨC GIÁ TRUNG BÌNH</div>
                         {[
-                            { color: '#22c55e', label: 'Dưới 2.5 triệu' },
-                            { color: '#eab308', label: '2.5 – 3.5 triệu' },
-                            { color: '#f97316', label: '3.5 – 4.5 triệu' },
-                            { color: '#ef4444', label: 'Trên 4.5 triệu' },
+                            { color: '#0d9488', label: 'Dưới 2.5 triệu' },
+                            { color: '#0284c7', label: '2.5 – 3.5 triệu' },
+                            { color: '#d97706', label: '3.5 – 4.5 triệu' },
+                            { color: '#be123c', label: 'Trên 4.5 triệu' },
                         ].map(item => (
                             <div key={item.label} className="flex items-center gap-2">
                                 <div className="w-3 h-3 rounded-full shadow-inner" style={{ background: item.color }} />
@@ -495,6 +524,9 @@ export default function DarkLeafletMapPage() {
             </div>
 
             <style jsx global>{`
+        .leaflet-container {
+          background: #eff6ff !important;
+        }
         .province-label {
           background: transparent !important;
           border: none !important;

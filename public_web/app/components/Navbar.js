@@ -57,16 +57,27 @@ const baseNavLinks = [
             </svg>
         ),
     },
-    {
-        href: '/admin',
-        label: 'Kênh Chủ Trọ',
-        icon: (
-            <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.8} d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
-            </svg>
-        ),
-    },
 ];
+
+const loginNavLink = {
+    href: '/admin',
+    label: 'Đăng nhập',
+    icon: (
+        <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.8} d="M11 16l-4-4m0 0l4-4m-4 4h14m-5 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h7a3 3 0 013 3v1" />
+        </svg>
+    ),
+};
+
+const landlordNavLink = {
+    href: '/admin',
+    label: 'Kênh Chủ Trọ',
+    icon: (
+        <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.8} d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
+        </svg>
+    ),
+};
 
 const adminNavLink = {
     href: '/admin/system',
@@ -82,10 +93,12 @@ const adminNavLink = {
 export default function Navbar() {
     const pathname = usePathname();
     const [menuOpen, setMenuOpen] = useState(false);
+    const [user, setUser] = useState(null);
     const [isSystemAdmin, setIsSystemAdmin] = useState(false);
 
     useEffect(() => {
         const unsub = onAuthStateChanged(auth, async (currentUser) => {
+            setUser(currentUser);
             if (!currentUser) {
                 setIsSystemAdmin(false);
                 return;
@@ -107,7 +120,11 @@ export default function Navbar() {
         return () => unsub();
     }, []);
 
-    const navLinks = isSystemAdmin ? [...baseNavLinks, adminNavLink] : baseNavLinks;
+    const navLinks = [
+        ...baseNavLinks,
+        user ? landlordNavLink : loginNavLink,
+        ...(isSystemAdmin ? [adminNavLink] : []),
+    ];
 
     return (
         <nav className="fixed top-0 left-0 right-0 z-50 bg-white border-b border-slate-200 shadow-sm">

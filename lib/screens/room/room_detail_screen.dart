@@ -160,10 +160,7 @@ class _RoomDetailScreenState extends State<RoomDetailScreen> {
                     onTap: () => Navigator.push(
                       context,
                       MaterialPageRoute(
-                        builder: (_) => AssetListScreen(
-                          roomId: _currentRoom.roomKey,
-                          roomName: _currentRoom.roomName,
-                        ),
+                        builder: (_) => AssetListScreen(room: _currentRoom),
                       ),
                     ),
                     child: Padding(

@@ -222,9 +222,9 @@ class _BillListScreenState extends State<BillListScreen> {
                             } else if (_currentFilter == 'paid') {
                               bills = bills.where((b) => b.isPaid).toList();
                             } else if (_currentFilter == 'unpaid') {
-                              bills = bills.where((b) => b.isUnpaid && _paidAmountFor(b, paidByBill) <= 0).toList();
+                              bills = bills.where((b) => b.meterUpdated && b.isUnpaid && _paidAmountFor(b, paidByBill) <= 0).toList();
                             } else if (_currentFilter == 'partial') {
-                              bills = bills.where((b) => b.isPartial && _paidAmountFor(b, paidByBill) > 0).toList();
+                              bills = bills.where((b) => b.meterUpdated && b.isPartial && _paidAmountFor(b, paidByBill) > 0).toList();
                             } else {
                               bills = bills.where((b) => b.paymentStatus == _currentFilter).toList();
                             }

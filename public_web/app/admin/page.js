@@ -1,6 +1,7 @@
 'use client';
 import { useState, useEffect } from 'react';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import { db, auth } from '../../lib/firebase';
 import { signInWithPopup, GoogleAuthProvider, signOut, onAuthStateChanged } from 'firebase/auth';
 import { collection, query, getDocs, onSnapshot, orderBy, doc, getDoc, setDoc, updateDoc, serverTimestamp } from 'firebase/firestore';
@@ -13,6 +14,7 @@ const ADMIN_EMAILS = (process.env.NEXT_PUBLIC_SYSTEM_ADMIN_EMAILS || '')
     .filter(Boolean);
 
 export default function AdminDashboardPage() {
+    const router = useRouter();
     const [user, setUser] = useState(null);
     const [loadingAuth, setLoadingAuth] = useState(true);
     const [isSystemAdmin, setIsSystemAdmin] = useState(false);
@@ -123,7 +125,8 @@ export default function AdminDashboardPage() {
                     const roleSnap = await getDoc(doc(db, `roles/${currentUser.uid}`));
                     const roleData = roleSnap.exists() ? roleSnap.data() : null;
                     const roleAllowed = roleData?.active === true && ['ADMIN', 'SUPER_ADMIN'].includes(String(roleData?.role || '').toUpperCase());
-                    setIsSystemAdmin(emailAllowed || roleAllowed);
+                    const adminFlag = emailAllowed || roleAllowed;
+                    setIsSystemAdmin(adminFlag);
                 } catch {
                     setIsSystemAdmin(false);
                 }

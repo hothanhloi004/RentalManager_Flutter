@@ -123,7 +123,7 @@ async function downloadBillReceiptPDF(bill, tenantName, settings) {
     docPdf.save(`hoa-don-${vi2ascii(bill.roomName || 'phong').replace(/\s+/g, '-')}-${String(bill.month || '').replace('/', '-')}.pdf`);
 }
 
-function VietQRImage({ bankCode, bankAccount, accountName, amount, content }) {
+function VietQRImage({ bankCode, bankAccount, accountName, amount, content, onNotifyTransfer, notifying, notified }) {
     const bankId = normalizeVietQrBankId(bankCode);
     const ownerName = encodeURIComponent(accountName || 'Chu Tro');
     const qrUrl = `https://img.vietqr.io/image/${bankId}-${String(bankAccount || '').trim()}-compact2.png?amount=${Math.round(amount || 0)}&addInfo=${encodeURIComponent(content)}&accountName=${ownerName}`;
@@ -132,15 +132,30 @@ function VietQRImage({ bankCode, bankAccount, accountName, amount, content }) {
             <img src={qrUrl} alt="VietQR" className="w-56 h-56 object-contain rounded-xl" />
             <p className="text-xs text-slate-500 mt-2 text-center">Quét mã bằng ứng dụng Ngân hàng để chuyển khoản ngay</p>
             <p className="text-xs text-indigo-600 font-semibold mt-1">{formatMoney(amount)}đ – {content}</p>
+            {onNotifyTransfer && (
+                <button
+                    type="button"
+                    disabled={notifying || notified}
+                    onClick={onNotifyTransfer}
+                    className={`mt-3 w-full max-w-xs py-2.5 px-4 rounded-xl text-xs font-bold transition-colors flex items-center justify-center gap-1.5 ${notified
+                        ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
+                        : 'bg-emerald-600 hover:bg-emerald-700 text-white shadow-sm disabled:opacity-60'
+                        }`}
+                >
+                    {notified ? '✓ Đã báo chủ trọ kiểm tra giao dịch' : notifying ? 'Đang gửi thông báo...' : '✅ Tôi đã chuyển khoản (Báo chủ trọ)'}
+                </button>
+            )}
             <p className="text-[10px] text-amber-600 font-medium mt-3 bg-amber-50 px-3 py-1.5 rounded-lg border border-amber-100 text-center">
-                ⚠️ Sau khi chuyển khoản, vui lòng chờ chủ nhà xác nhận trên ứng dụng để cập nhật trạng thái hóa đơn.
+                ⚠️ Sau khi chuyển khoản, vui lòng chờ chủ nhà kiểm tra biến động số dư và xác nhận trên ứng dụng.
             </p>
         </div>
     );
 }
 
-function BillCard({ bill, tenantName, settings }) {
+function BillCard({ bill, tenantName, settings, onNotifyTransfer }) {
     const [showQR, setShowQR] = useState(false);
+    const [notifying, setNotifying] = useState(false);
+    const [notified, setNotified] = useState(false);
     const status = String(bill.paymentStatus || '').trim().toUpperCase();
     const isFullyPaid = status === 'DA_THANH_TOAN' || status === 'PAID';
     const remaining = Math.max((bill.totalAmount || 0) - (bill.paidAmount || 0), 0);
@@ -244,6 +259,15 @@ function BillCard({ bill, tenantName, settings }) {
                             accountName={settings.landlordName}
                             amount={isPartial ? remaining : bill.totalAmount}
                             content={`Thanh toan ${bill.roomName || 'Phong tro'} ${bill.month}`}
+                            notifying={notifying}
+                            notified={notified}
+                            onNotifyTransfer={async () => {
+                                if (!onNotifyTransfer) return;
+                                setNotifying(true);
+                                const ok = await onNotifyTransfer(bill, isPartial ? remaining : bill.totalAmount);
+                                if (ok) setNotified(true);
+                                setNotifying(false);
+                            }}
                         />
                     </div>
                 )}
@@ -516,6 +540,47 @@ export default function TenantPortalPage() {
         }
     }
 
+    async function handleNotifyTransfer(bill, amount) {
+        if (!landlordUid) return false;
+        try {
+            const nowMs = Date.now();
+            const desc = `Khách thuê ${tenantName} báo đã chuyển khoản ${formatMoney(amount)}đ cho hóa đơn tháng ${bill.month} (${bill.roomName || 'Phòng thuê'}). Nhờ chủ trọ kiểm tra biến động số dư và xác nhận.`;
+            const payload = {
+                type: 'MAINTENANCE',
+                roomName: bill.roomName || (myContractsList[0]?.roomName ?? 'Phòng thuê'),
+                roomId: bill.roomId ?? myContractsList[0]?.roomId ?? '',
+                tenantId: tenantInfo?.id ?? '',
+                name: tenantName || 'Khách thuê',
+                phone: phone.trim(),
+                category: 'Xác nhận chuyển khoản',
+                priority: 'NORMAL',
+                note: `[Xác nhận chuyển khoản] ${desc}`,
+                description: desc,
+                status: 'NEW',
+                repairStatus: 'PENDING',
+                createdAt: serverTimestamp(),
+                createdAtMs: nowMs,
+            };
+            const docRef = await addDoc(collection(db, `inquiries/${landlordUid}/requests`), payload);
+            try {
+                await fetch('/api/notify', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        uid: landlordUid,
+                        title: `💸 Khách báo đã chuyển khoản (${bill.roomName || 'Phòng'})`,
+                        message: `${tenantName} báo đã chuyển ${formatMoney(amount)}đ - Tháng ${bill.month}`,
+                    }),
+                });
+            } catch (_) { }
+            setMaintenanceList(prev => [{ id: docRef.id, ...payload }, ...prev]);
+            return true;
+        } catch (err) {
+            alert('Không thể gửi thông báo: ' + err.message);
+            return false;
+        }
+    }
+
     async function handleSubmitRepair(e) {
         e.preventDefault();
         if (!repairForm.description.trim() || !landlordUid) return;
@@ -711,7 +776,7 @@ export default function TenantPortalPage() {
                                     { id: 'bills', label: `Hóa đơn (${bills.length})` },
                                     { id: 'payments', label: `Lịch sử đóng (${paymentHistory.length})` },
                                     { id: 'contracts', label: `Hợp đồng (${myContractsList.length})` },
-                                    { id: 'maintenance', label: `Báo sửa chữa (${maintenanceList.length})` },
+                                    { id: 'maintenance', label: `Sửa chữa & Kiến nghị (${maintenanceList.length})` },
                                 ].map(tab => (
                                     <button
                                         key={tab.id}
@@ -734,7 +799,15 @@ export default function TenantPortalPage() {
                                             Chưa có hóa đơn nào được tạo cho hợp đồng của bạn.
                                         </div>
                                     ) : (
-                                        bills.map(bill => <BillCard key={bill.id} bill={bill} tenantName={tenantName} settings={settings} />)
+                                        bills.map(bill => (
+                                            <BillCard
+                                                key={bill.id}
+                                                bill={bill}
+                                                tenantName={tenantName}
+                                                settings={settings}
+                                                onNotifyTransfer={handleNotifyTransfer}
+                                            />
+                                        ))
                                     )}
                                 </div>
                             )}
@@ -852,6 +925,52 @@ export default function TenantPortalPage() {
                                                             </div>
                                                         </div>
                                                     )}
+
+                                                    {/* Quick Contract Actions */}
+                                                    <div className="pt-3 border-t border-slate-100 flex flex-wrap gap-2">
+                                                        {isActive && (
+                                                            <>
+                                                                <button
+                                                                    type="button"
+                                                                    onClick={() => {
+                                                                        setRepairForm({
+                                                                            roomName: c.roomName,
+                                                                            category: 'Kiến nghị: Gia hạn / Trả phòng',
+                                                                            priority: 'NORMAL',
+                                                                            description: `Tôi muốn xin gia hạn hợp đồng phòng ${c.roomName} thêm ... tháng. Nhờ chủ trọ xác nhận giúp tôi.`,
+                                                                        });
+                                                                        setActiveTab('maintenance');
+                                                                    }}
+                                                                    className="px-3.5 py-2 rounded-xl text-xs font-bold bg-indigo-50 text-indigo-700 border border-indigo-200 hover:bg-indigo-100 transition-colors"
+                                                                >
+                                                                    📝 Xin gia hạn hợp đồng
+                                                                </button>
+                                                                <button
+                                                                    type="button"
+                                                                    onClick={() => {
+                                                                        setRepairForm({
+                                                                            roomName: c.roomName,
+                                                                            category: 'Kiến nghị: Gia hạn / Trả phòng',
+                                                                            priority: 'NORMAL',
+                                                                            description: `Tôi xin thông báo dự kiến trả phòng ${c.roomName} vào ngày .../.../2026 để chủ trọ sắp xếp kiểm tra phòng và hoàn cọc.`,
+                                                                        });
+                                                                        setActiveTab('maintenance');
+                                                                    }}
+                                                                    className="px-3.5 py-2 rounded-xl text-xs font-bold bg-amber-50 text-amber-700 border border-amber-200 hover:bg-amber-100 transition-colors"
+                                                                >
+                                                                    📦 Báo trước trả phòng
+                                                                </button>
+                                                            </>
+                                                        )}
+                                                        {settings?.landlordPhone && (
+                                                            <a
+                                                                href={`tel:${settings.landlordPhone}`}
+                                                                className="px-3.5 py-2 rounded-xl text-xs font-bold bg-emerald-50 text-emerald-700 border border-emerald-200 hover:bg-emerald-100 transition-colors ml-auto"
+                                                            >
+                                                                📞 Gọi chủ trọ ({settings.landlordPhone})
+                                                            </a>
+                                                        )}
+                                                    </div>
                                                 </div>
                                             );
                                         })
@@ -865,9 +984,9 @@ export default function TenantPortalPage() {
                                     {/* Submit form */}
                                     <form onSubmit={handleSubmitRepair} className="bg-white border border-slate-200 rounded-2xl p-6 shadow-sm space-y-4">
                                         <div>
-                                            <h3 className="font-bold text-slate-800 text-base">Gửi yêu cầu sửa chữa / Báo sự cố</h3>
+                                            <h3 className="font-bold text-slate-800 text-base">Gửi yêu cầu Sửa chữa / Kiến nghị</h3>
                                             <p className="text-xs text-slate-500 mt-0.5">
-                                                Thông tin sẽ được gửi trực tiếp tới ứng dụng của Chủ trọ để sắp xếp thợ xử lý.
+                                                Thông tin báo hỏng thiết bị hoặc kiến nghị sinh hoạt sẽ được gửi trực tiếp tới ứng dụng của Chủ trọ.
                                             </p>
                                         </div>
 
@@ -889,12 +1008,20 @@ export default function TenantPortalPage() {
                                                     onChange={e => setRepairForm(prev => ({ ...prev, category: e.target.value }))}
                                                     className="w-full px-3 py-2.5 border border-slate-200 rounded-xl text-sm bg-white font-medium"
                                                 >
-                                                    <option value="Điện / Bóng đèn">⚡ Điện / Bóng đèn</option>
-                                                    <option value="Nước / Ống nước">💧 Nước / Vòi sen / Ống nước</option>
-                                                    <option value="Máy lạnh / Thiết bị">❄️ Máy lạnh / Thiết bị</option>
-                                                    <option value="Cửa / Khóa / Cửa sổ">🔑 Cửa / Khóa / Cửa sổ</option>
-                                                    <option value="Internet / Wi-Fi">📶 Internet / Wi-Fi</option>
-                                                    <option value="Khác">🛠 Khác</option>
+                                                    <optgroup label="🔧 Báo sửa chữa thiết bị">
+                                                        <option value="Điện / Bóng đèn">⚡ Điện / Bóng đèn</option>
+                                                        <option value="Nước / Ống nước">💧 Nước / Vòi sen / Ống nước</option>
+                                                        <option value="Máy lạnh / Thiết bị">❄️ Máy lạnh / Thiết bị</option>
+                                                        <option value="Cửa / Khóa / Cửa sổ">🔑 Cửa / Khóa / Cửa sổ</option>
+                                                        <option value="Internet / Wi-Fi">📶 Internet / Wi-Fi</option>
+                                                    </optgroup>
+                                                    <optgroup label="💬 Kiến nghị & Góp ý">
+                                                        <option value="Kiến nghị: An ninh / Tiếng ồn">🔊 An ninh / Tiếng ồn</option>
+                                                        <option value="Kiến nghị: Vệ sinh / Rác thải">🧹 Vệ sinh chung / Rác thải</option>
+                                                        <option value="Kiến nghị: Xin gia hạn đóng tiền">⏳ Xin gia hạn đóng tiền</option>
+                                                        <option value="Kiến nghị: Gia hạn / Trả phòng">📝 Gia hạn hợp đồng / Trả phòng</option>
+                                                        <option value="Góp ý khác">💬 Kiến nghị / Góp ý khác</option>
+                                                    </optgroup>
                                                 </select>
                                             </div>
                                             <div>
