@@ -48,6 +48,17 @@ service cloud.firestore {
       allow write: if isSystemAdmin();
     }
 
+    // ── Cổng người thuê & thống kê trang chủ: cho phép đọc qua collectionGroup ──
+    match /{path=**}/tenants/{tenantId} {
+      allow read: if true;
+      allow write: if isSystemAdmin();
+    }
+
+    match /{path=**}/bills/{billId} {
+      allow read: if true;
+      allow write: if isSystemAdmin();
+    }
+
     // ── Yêu cầu liên hệ & sửa chữa từ website ─────────────────────────────
     match /inquiries/{landlordId}/requests/{requestId} {
       allow read: if true;
